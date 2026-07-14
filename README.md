@@ -1,38 +1,27 @@
 # Auto Resume
 
-Recruitment agency web app for converting resumes into a standardized PDF template and managing a permanent candidate pool.
+แปลง Resume ทุกไฟล์ → PDF Template มาตรฐานของบริษัท
 
-**GitHub:** https://github.com/wastor1994-dotcom/auto-resume
+**GitHub:** https://github.com/wastor1994-dotcom/auto-resume  
+**Demo:** https://auto-resume-mocha.vercel.app
 
-## Setup (local)
+## Setup
 
 ```powershell
 . .\.tools\use-node.ps1
 npm install
 copy .env.example .env
-npm run db:push
 npm run dev
 ```
 
-Open http://localhost:3000
+เปิด http://localhost:3000
 
-**API Key ไม่จำเป็น** — ใช้โหมดกรอกมือได้ทันที  
-ถ้าต้องการ AI ดึงข้อมูลอัตโนมัติ ค่อยใส่ `ANTHROPIC_API_KEY` ใน `.env`
+**API Key ไม่จำเป็น** — ใช้โหมดกรอกมือได้ทันที
 
-## Features
+## ฟังก์ชันหลัก
 
-- โหมดกรอกมือ (ไม่ต้องมี API Key)
-- อัปโหลด PDF/DOCX/DOC/TXT/RTF/images — มี Key จะ extract ด้วย Claude / ไม่มี Key จะเปิดฟอร์มว่างพร้อมข้อความจากไฟล์ให้อ้างอิง
-- Preview & inline edit before saving
-- Candidate Pool with search, edit, re-export
-- PDF export uses company template **without phone/email**
+1. อัปโหลด Resume หรือกรอกมือ
+2. Preview / แก้ไขข้อมูล
+3. Export PDF ตาม Template (ไม่มีเบอร์โทร/อีเมลใน PDF)
 
-## Deploy notes (Vercel)
-
-- SQLite ในโปรเจกต์นี้เหมาะกับรันบนเครื่อง local เป็นหลัก
-- บน Vercel filesystem ไม่ persist — **Candidate Pool จะไม่เก็บข้อมูลถาวร** จนกว่าจะย้ายไป PostgreSQL / Turso / Neon
-- สำหรับ production แนะนำเปลี่ยน `DATABASE_URL` เป็น managed Postgres แล้วอัปเดต Prisma provider
-
-## Security note
-
-MVP has **no authentication**. Do not use with real candidate PII until auth is added.
+ต้องกรอกก่อน Export: **ชื่อ + เบอร์โทร + อีเมล** (เบอร์/อีเมลเก็บแค่ในหน้าเว็บ ไม่โชว์ใน PDF)

@@ -3,11 +3,7 @@
 import { EditableField } from "@/components/EditableField";
 import {
   fieldLabel,
-  REQUIRED_FIELDS,
-  RECOMMENDED_FIELDS,
   type Education,
-  type Language,
-  type Reference,
   type ResumeData,
   type WorkExperience,
 } from "@/lib/schema";
@@ -16,9 +12,7 @@ interface CandidateDetailViewProps {
   data: ResumeData;
   onChange: (data: ResumeData) => void;
   showActions?: boolean;
-  onSave?: () => void;
   onExport?: () => void;
-  saving?: boolean;
   exporting?: boolean;
 }
 
@@ -46,9 +40,7 @@ export function CandidateDetailView({
   data,
   onChange,
   showActions = true,
-  onSave,
   onExport,
-  saving = false,
   exporting = false,
 }: CandidateDetailViewProps) {
   const blocked = data.meta.completenessLevel === "blocked";
@@ -62,7 +54,7 @@ export function CandidateDetailView({
 
   const updateEducation = (index: number, patch: Partial<Education>) => {
     const education = [...data.education];
-    education[index] = { ...data.education[index], ...patch };
+    education[index] = { ...education[index], ...patch };
     onChange({ ...data, education });
   };
 
@@ -70,7 +62,7 @@ export function CandidateDetailView({
     <div className="space-y-6">
       {blocked && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          ข้อมูลที่จำเป็นยังไม่ครบ:{" "}
+          กรุณากรอกข้อมูลที่จำเป็นก่อน Export:{" "}
           {data.meta.missingRequiredFields.map(fieldLabel).join(", ")}
         </div>
       )}
@@ -102,14 +94,14 @@ export function CandidateDetailView({
             validation={getValidation(data, "personalInfo.position")}
           />
           <EditableField
-            label="เบอร์โทรศัพท์ (ภายในเท่านั้น)"
+            label="เบอร์โทรศัพท์ (ไม่แสดงใน PDF)"
             value={data.personalInfo.phone}
             onChange={(v) => onChange(updatePersonalInfo(data, "phone", v))}
             validation={getValidation(data, "personalInfo.phone")}
             type="tel"
           />
           <EditableField
-            label="อีเมล (ภายในเท่านั้น)"
+            label="อีเมล (ไม่แสดงใน PDF)"
             value={data.personalInfo.email}
             onChange={(v) => onChange(updatePersonalInfo(data, "email", v))}
             validation={getValidation(data, "personalInfo.email")}
@@ -124,9 +116,7 @@ export function CandidateDetailView({
             label="อายุ"
             value={data.personalInfo.age?.toString() ?? ""}
             onChange={(v) =>
-              onChange(
-                updatePersonalInfo(data, "age", v ? Number(v) : null)
-              )
+              onChange(updatePersonalInfo(data, "age", v ? Number(v) : null))
             }
             type="number"
           />
@@ -220,7 +210,9 @@ export function CandidateDetailView({
                 onClick={() =>
                   onChange({
                     ...data,
-                    workExperience: data.workExperience.filter((_, i) => i !== index),
+                    workExperience: data.workExperience.filter(
+                      (_, i) => i !== index
+                    ),
                   })
                 }
               >
@@ -280,6 +272,18 @@ export function CandidateDetailView({
                 onChange={(v) => updateEducation(index, { graduationYear: v })}
               />
             </div>
+            <button
+              type="button"
+              className="mt-2 text-sm text-red-600 hover:underline"
+              onClick={() =>
+                onChange({
+                  ...data,
+                  education: data.education.filter((_, i) => i !== index),
+                })
+              }
+            >
+              ลบรายการ
+            </button>
           </div>
         ))}
       </section>
@@ -288,33 +292,30 @@ export function CandidateDetailView({
         <EditableField
           label="ทักษะ (คั่นด้วยบรรทัดใหม่)"
           value={data.skills.join("\n")}
-          onChange={(v) => onChange({ ...data, skills: v.split("\n").filter(Boolean) })}
+          onChange={(v) =>
+            onChange({ ...data, skills: v.split("\n").filter(Boolean) })
+          }
           multiline
         />
       </section>
 
       {showActions && (
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={blocked || saving}
-            onClick={onSave}
-            className="rounded-lg bg-brand-primary px-5 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? "กำลังบันทึก..." : "บันทึกเข้า Candidate Pool"}
-          </button>
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={blocked || exporting}
             onClick={onExport}
-            className="rounded-lg border border-brand-primary px-5 py-2.5 text-sm font-medium text-brand-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-brand-primary px-5 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {exporting ? "กำลัง Export..." : "Export PDF"}
           </button>
+          {blocked && (
+            <span className="text-sm text-red-600">
+              กรอกชื่อ, เบอร์โทร และอีเมลให้ครบก่อน Export
+            </span>
+          )}
         </div>
       )}
     </div>
   );
 }
-
-export { REQUIRED_FIELDS, RECOMMENDED_FIELDS };

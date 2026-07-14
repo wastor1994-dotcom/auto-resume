@@ -31,7 +31,7 @@ export default function UploadPage() {
   const handleManualEntry = () => {
     goToPreview(emptyResumeData(), {
       manual: true,
-      notice: "โหมดกรอกมือ — กรอกข้อมูลผู้สมัครแล้วกดบันทึกหรือ Export PDF",
+      notice: "โหมดกรอกมือ — กรอกข้อมูลแล้วกด Export PDF",
     });
   };
 
@@ -80,7 +80,7 @@ export default function UploadPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Resume Converter</h1>
         <p className="mt-2 text-gray-600">
-          อัปโหลด Resume หรือกรอกข้อมูลด้วยตนเอง แล้วแปลงเป็น Template มาตรฐานของบริษัท
+          อัปโหลด Resume หรือกรอกข้อมูลด้วยตนเอง แล้ว Export เป็น PDF มาตรฐานของบริษัท
         </p>
       </div>
 
@@ -100,7 +100,7 @@ export default function UploadPage() {
       >
         <span className="block text-lg font-semibold">กรอกข้อมูลด้วยตนเอง</span>
         <span className="mt-1 block text-sm text-gray-500">
-          ไม่ต้องใช้ API Key — กรอกฟอร์มแล้วบันทึก/Export PDF ได้ทันที
+          ไม่ต้องใช้ API Key — กรอกฟอร์มแล้ว Export PDF ได้ทันที
         </span>
       </button>
 
@@ -109,11 +109,6 @@ export default function UploadPage() {
           {error} — ระบบจะพาไปหน้ากรอกข้อมูลด้วยตนเอง
         </div>
       )}
-
-      <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        ⚠️ เวอร์ชัน MVP ยังไม่มีระบบ Login — อย่าใช้กับข้อมูลผู้สมัครจริงจนกว่าจะเพิ่ม
-        Authentication
-      </div>
     </div>
   );
 }

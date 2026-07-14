@@ -19,7 +19,9 @@ export async function POST(request: NextRequest) {
 
     if (data.meta.completenessLevel === "blocked") {
       return NextResponse.json(
-        { error: "ข้อมูลที่จำเป็นยังไม่ครบ ไม่สามารถ Export PDF ได้" },
+        {
+          error: `ข้อมูลที่จำเป็นยังไม่ครบ: ${data.meta.missingRequiredFields.join(", ")}`,
+        },
         { status: 400 }
       );
     }
@@ -33,11 +35,15 @@ export async function POST(request: NextRequest) {
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${encodeURIComponent(filename)}"`,
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
       },
     });
   } catch (error) {
     console.error("generate-pdf error:", error);
-    return NextResponse.json({ error: "Export PDF ไม่สำเร็จ" }, { status: 500 });
+    const detail = error instanceof Error ? error.message : "unknown error";
+    return NextResponse.json(
+      { error: `Export PDF ไม่สำเร็จ: ${detail}` },
+      { status: 500 }
+    );
   }
 }

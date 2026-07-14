@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CandidateDetailView } from "@/components/CandidateDetailView";
 import {
   buildPdfFilename,
@@ -11,20 +11,14 @@ import {
 } from "@/lib/schema";
 
 function PreviewContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const manual = searchParams.get("manual") === "1";
 
   const [data, setData] = useState<ResumeData>(emptyResumeData());
   const [rawText, setRawText] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [duplicateCandidates, setDuplicateCandidates] = useState<
-    { id: string; fullName: string }[]
-  >([]);
-  const [showDuplicatePrompt, setShowDuplicatePrompt] = useState(false);
 
   useEffect(() => {
     const raw = sessionStorage.getItem("resume-preview-data");
@@ -36,52 +30,10 @@ function PreviewContent() {
   }, []);
 
   const validatedData = withUpdatedMeta(data);
-  const handleChange = (next: ResumeData) => setData(withUpdatedMeta(next));
-
-  const checkDuplicates = async () => {
-    const name = validatedData.personalInfo.fullName.trim();
-    if (!name) return [];
-    const response = await fetch(
-      `/api/candidates?search=${encodeURIComponent(name)}`
-    );
-    const result = await response.json();
-    return (result.candidates ?? []).filter(
-      (c: { fullName: string }) =>
-        c.fullName.trim().toLowerCase() === name.toLowerCase()
-    );
-  };
-
-  const saveCandidate = async (forceNew = false) => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      if (!forceNew) {
-        const duplicates = await checkDuplicates();
-        if (duplicates.length > 0) {
-          setDuplicateCandidates(duplicates);
-          setShowDuplicatePrompt(true);
-          setSaving(false);
-          return;
-        }
-      }
-
-      const response = await fetch("/api/candidates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validatedData),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "บันทึกไม่สำเร็จ");
-
-      setMessage("บันทึกเข้า Candidate Pool เรียบร้อย");
-      sessionStorage.removeItem("resume-raw-text");
-      sessionStorage.removeItem("resume-preview-notice");
-      router.push(`/pool/${result.candidate.id}`);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ");
-    } finally {
-      setSaving(false);
-    }
+  const handleChange = (next: ResumeData) => {
+    const updated = withUpdatedMeta(next);
+    setData(updated);
+    sessionStorage.setItem("resume-preview-data", JSON.stringify(updated));
   };
 
   const exportPdf = async () => {
@@ -93,16 +45,29 @@ function PreviewContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(validatedData),
       });
+
+      const contentType = response.headers.get("content-type") || "";
       if (!response.ok) {
-        const result = await response.json();
-        throw new Error(result.error || "Export ไม่สำเร็จ");
+        if (contentType.includes("application/json")) {
+          const result = await response.json();
+          throw new Error(result.error || "Export ไม่สำเร็จ");
+        }
+        throw new Error(`Export ไม่สำเร็จ (HTTP ${response.status})`);
       }
+
       const blob = await response.blob();
+      if (blob.type && !blob.type.includes("pdf") && blob.size < 500) {
+        const text = await blob.text();
+        throw new Error(text || "Export ไม่สำเร็จ");
+      }
+
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = buildPdfFilename(validatedData);
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       URL.revokeObjectURL(url);
       setMessage("Export PDF สำเร็จ");
     } catch (err) {
@@ -117,7 +82,7 @@ function PreviewContent() {
       <div>
         <h1 className="text-2xl font-bold">Preview & Edit</h1>
         <p className="mt-1 text-gray-600">
-          ตรวจสอบและแก้ไขข้อมูลก่อนบันทึกหรือ Export PDF
+          ตรวจสอบและแก้ไขข้อมูลก่อน Export PDF
           {manual && " (โหมดกรอกข้อมูลด้วยตนเอง)"}
         </p>
       </div>
@@ -129,35 +94,14 @@ function PreviewContent() {
       )}
 
       {message && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+        <div
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            message.includes("สำเร็จ")
+              ? "border-green-200 bg-green-50 text-green-800"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
           {message}
-        </div>
-      )}
-
-      {showDuplicatePrompt && (
-        <div className="rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900">
-          <p className="font-medium">
-            พบผู้สมัครชื่อ &quot;{validatedData.personalInfo.fullName}&quot; ในระบบแล้ว
-          </p>
-          <div className="mt-3 flex gap-3">
-            <button
-              type="button"
-              className="rounded bg-brand-primary px-3 py-1.5 text-white"
-              onClick={() => router.push(`/pool/${duplicateCandidates[0].id}`)}
-            >
-              อัปเดตข้อมูลเดิม
-            </button>
-            <button
-              type="button"
-              className="rounded border px-3 py-1.5"
-              onClick={() => {
-                setShowDuplicatePrompt(false);
-                saveCandidate(true);
-              }}
-            >
-              สร้างใหม่แยก
-            </button>
-          </div>
         </div>
       )}
 
@@ -165,9 +109,7 @@ function PreviewContent() {
         <CandidateDetailView
           data={validatedData}
           onChange={handleChange}
-          onSave={() => saveCandidate()}
           onExport={exportPdf}
-          saving={saving}
           exporting={exporting}
         />
 

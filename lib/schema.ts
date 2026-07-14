@@ -1,5 +1,3 @@
-import { Prisma } from "@prisma/client";
-
 export type FieldSource = "extracted" | "manual";
 
 export type CompletenessLevel = "complete" | "warning" | "blocked";
@@ -171,102 +169,9 @@ export function withUpdatedMeta(data: ResumeData): ResumeData {
   return { ...data, meta };
 }
 
-export function resumeDataToCandidatePayload(
-  data: ResumeData
-): Prisma.CandidateCreateInput {
-  const meta = computeCompleteness(data);
-  return {
-    fullName: data.personalInfo.fullName.trim(),
-    position: data.personalInfo.position?.trim() || null,
-    photoUrl: data.personalInfo.photoUrl,
-    phone: data.personalInfo.phone?.trim() || null,
-    email: data.personalInfo.email?.trim() || null,
-    address: data.personalInfo.address?.trim() || null,
-    dateOfBirth: data.personalInfo.dateOfBirth
-      ? new Date(data.personalInfo.dateOfBirth)
-      : null,
-    age: data.personalInfo.age,
-    nationality: data.personalInfo.nationality,
-    summary: data.summary?.trim() || null,
-    isFreshGraduate: data.isFreshGraduate ?? false,
-    workExperience: data.workExperience as unknown as Prisma.InputJsonValue,
-    education: data.education as unknown as Prisma.InputJsonValue,
-    skills: data.skills as unknown as Prisma.InputJsonValue,
-    languages: data.languages as unknown as Prisma.InputJsonValue,
-    certificates: data.certificates as unknown as Prisma.InputJsonValue,
-    references: data.references as unknown as Prisma.InputJsonValue,
-    fieldSources: (data.fieldSources ?? {}) as unknown as Prisma.InputJsonValue,
-    completenessLevel: meta.completenessLevel,
-    missingFields: [
-      ...meta.missingRequiredFields,
-      ...meta.missingRecommendedFields,
-    ] as unknown as Prisma.InputJsonValue,
-    sourceFileName: data.sourceFileName ?? null,
-  };
-}
-
-export function candidateToResumeData(candidate: {
-  fullName: string;
-  position: string | null;
-  photoUrl: string | null;
-  phone: string | null;
-  email: string | null;
-  address: string | null;
-  dateOfBirth: Date | null;
-  age: number | null;
-  nationality: string | null;
-  summary: string | null;
-  isFreshGraduate: boolean;
-  workExperience: unknown;
-  education: unknown;
-  skills: unknown;
-  languages: unknown;
-  certificates: unknown;
-  references: unknown;
-  fieldSources: unknown;
-  completenessLevel: string;
-  missingFields: unknown;
-  sourceFileName: string | null;
-}): ResumeData {
-  const missingFields = (candidate.missingFields as string[]) ?? [];
-  return withUpdatedMeta({
-    personalInfo: {
-      fullName: candidate.fullName,
-      position: candidate.position ?? "",
-      photoUrl: candidate.photoUrl,
-      phone: candidate.phone ?? "",
-      email: candidate.email ?? "",
-      address: candidate.address ?? "",
-      dateOfBirth: candidate.dateOfBirth
-        ? candidate.dateOfBirth.toISOString().slice(0, 10)
-        : null,
-      age: candidate.age,
-      nationality: candidate.nationality,
-    },
-    summary: candidate.summary ?? "",
-    workExperience: (candidate.workExperience as WorkExperience[]) ?? [],
-    education: (candidate.education as Education[]) ?? [],
-    skills: (candidate.skills as string[]) ?? [],
-    languages: (candidate.languages as Language[]) ?? [],
-    certificates: (candidate.certificates as string[]) ?? [],
-    references: (candidate.references as Reference[]) ?? [],
-    meta: {
-      completenessLevel: candidate.completenessLevel as CompletenessLevel,
-      missingRequiredFields: missingFields.filter((f) =>
-        (REQUIRED_FIELDS as readonly string[]).includes(f)
-      ),
-      missingRecommendedFields: missingFields.filter((f) =>
-        (RECOMMENDED_FIELDS as readonly string[]).includes(f)
-      ),
-    },
-    isFreshGraduate: candidate.isFreshGraduate,
-    sourceFileName: candidate.sourceFileName ?? undefined,
-    fieldSources: (candidate.fieldSources as Record<string, FieldSource>) ?? {},
-  });
-}
-
 export function buildPdfFilename(data: ResumeData): string {
-  const name = data.personalInfo.fullName.trim().replace(/\s+/g, "_") || "Unknown";
+  const name =
+    data.personalInfo.fullName.trim().replace(/\s+/g, "_") || "Unknown";
   const position =
     data.personalInfo.position.trim().replace(/\s+/g, "_") || "NoPosition";
   const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");

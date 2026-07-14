@@ -11,9 +11,6 @@ export function AppNav() {
           <Link href="/" className="hover:text-brand-primary">
             Upload Resume
           </Link>
-          <Link href="/pool" className="hover:text-brand-primary">
-            Candidate Pool
-          </Link>
         </nav>
       </div>
     </header>

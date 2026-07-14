@@ -1,27 +1,36 @@
 import {
   Document,
   Font,
-  Image,
   Page,
   StyleSheet,
   Text,
   View,
 } from "@react-pdf/renderer";
+import path from "path";
 import type { PublicResumeData } from "@/lib/schema";
+
+const fontRegular = path.join(
+  process.cwd(),
+  "public",
+  "fonts",
+  "Sarabun-Regular.ttf"
+);
+const fontBold = path.join(
+  process.cwd(),
+  "public",
+  "fonts",
+  "Sarabun-Bold.ttf"
+);
 
 Font.register({
   family: "Sarabun",
   fonts: [
-    {
-      src: "https://cdn.jsdelivr.net/npm/@fontsource/sarabun@5.0.0/files/sarabun-thai-400-normal.woff",
-      fontWeight: 400,
-    },
-    {
-      src: "https://cdn.jsdelivr.net/npm/@fontsource/sarabun@5.0.0/files/sarabun-thai-700-normal.woff",
-      fontWeight: 700,
-    },
+    { src: fontRegular, fontWeight: 400 },
+    { src: fontBold, fontWeight: 700 },
   ],
 });
+
+Font.registerHyphenationCallback((word) => [word]);
 
 const styles = StyleSheet.create({
   page: {
@@ -39,19 +48,18 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     marginBottom: 18,
   },
-  logo: {
-    width: 72,
-    height: 42,
-    objectFit: "contain",
+  logoText: {
+    fontSize: 36,
+    fontWeight: 700,
+    color: "#e30613",
   },
-  photo: {
+  photoPlaceholder: {
     width: 72,
     height: 88,
-    objectFit: "cover",
-    borderRadius: 2,
+    backgroundColor: "#f3f3f3",
   },
   name: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: 700,
     marginBottom: 4,
   },
@@ -61,7 +69,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: 700,
-    marginTop: 10,
+    marginTop: 12,
     marginBottom: 6,
   },
   bulletRow: {
@@ -91,7 +99,11 @@ const styles = StyleSheet.create({
     fontSize: 7.5,
     color: "#444",
   },
+  footerLeft: {
+    width: "68%",
+  },
   footerRight: {
+    width: "30%",
     textAlign: "right",
   },
 });
@@ -112,31 +124,23 @@ function Bullets({ items }: { items: string[] }) {
 
 interface ResumeTemplateProps {
   data: PublicResumeData;
-  logoPath?: string;
 }
 
-export function ResumeTemplateDocument({
-  data,
-  logoPath = "/logo-placeholder.svg",
-}: ResumeTemplateProps) {
+export function ResumeTemplateDocument({ data }: ResumeTemplateProps) {
   const { personalInfo } = data;
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.headerRow}>
-          <Image src={logoPath} style={styles.logo} />
-          {personalInfo.photoUrl ? (
-            <Image src={personalInfo.photoUrl} style={styles.photo} />
-          ) : (
-            <View style={styles.photo} />
-          )}
+          <Text style={styles.logoText}>SO</Text>
+          <View style={styles.photoPlaceholder} />
         </View>
 
-        <Text style={styles.name}>ชื่อ: {personalInfo.fullName}</Text>
-        {personalInfo.age != null && (
-          <Text style={styles.infoLine}>อายุ: {personalInfo.age}</Text>
-        )}
+        <Text style={styles.name}>ชื่อ: {personalInfo.fullName || "-"}</Text>
+        {personalInfo.age != null ? (
+          <Text style={styles.infoLine}>อายุ: {String(personalInfo.age)}</Text>
+        ) : null}
         {personalInfo.address ? (
           <Text style={styles.infoLine}>ที่อยู่: {personalInfo.address}</Text>
         ) : null}
@@ -144,7 +148,7 @@ export function ResumeTemplateDocument({
           <Text style={styles.infoLine}>ตำแหน่ง: {personalInfo.position}</Text>
         ) : null}
 
-        {data.education.length > 0 && (
+        {data.education.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>ประวัติการศึกษา</Text>
             {data.education.map((edu, i) => (
@@ -157,38 +161,42 @@ export function ResumeTemplateDocument({
               </View>
             ))}
           </>
-        )}
+        ) : null}
 
-        {data.skills.length > 0 && (
+        {data.skills.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>ทักษะ</Text>
             <Bullets items={data.skills} />
           </>
-        )}
+        ) : null}
 
-        {!data.isFreshGraduate && data.workExperience.length > 0 && (
+        {!data.isFreshGraduate && data.workExperience.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>ประสบการณ์ทำงาน</Text>
             {data.workExperience.map((work, i) => (
               <View key={i} style={styles.workBlock}>
                 <Text>
                   ระยะเวลา: {work.startDate}
-                  {work.endDate ? ` – ${work.endDate}` : work.isCurrent ? " – ปัจจุบัน" : ""}
+                  {work.endDate
+                    ? ` – ${work.endDate}`
+                    : work.isCurrent
+                      ? " – ปัจจุบัน"
+                      : ""}
                 </Text>
                 {work.company ? <Text>ชื่อบริษัท: {work.company}</Text> : null}
                 {work.position ? <Text>ตำแหน่ง: {work.position}</Text> : null}
-                {work.responsibilities.length > 0 && (
+                {work.responsibilities.length > 0 ? (
                   <>
                     <Text>รายละเอียดการทำงาน:</Text>
                     <Bullets items={work.responsibilities} />
                   </>
-                )}
+                ) : null}
               </View>
             ))}
           </>
-        )}
+        ) : null}
 
-        {data.languages.length > 0 && (
+        {data.languages.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>ภาษา</Text>
             {data.languages.map((lang, i) => (
@@ -198,17 +206,17 @@ export function ResumeTemplateDocument({
               </Text>
             ))}
           </>
-        )}
+        ) : null}
 
-        {data.certificates.length > 0 && (
+        {data.certificates.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>ใบรับรอง</Text>
             <Bullets items={data.certificates} />
           </>
-        )}
+        ) : null}
 
         <View style={styles.footer} fixed>
-          <View>
+          <View style={styles.footerLeft}>
             <Text>Siamrajathanee Public Company Limited | Head Office</Text>
             <Text>
               329 Moo 10 Kusonsong Samakkhi Soi 1, Old Railway Rd., Samrong,
@@ -222,7 +230,10 @@ export function ResumeTemplateDocument({
           <View style={styles.footerRight}>
             <Text>0-2363-9300</Text>
             <Text>www.sonext.asia/it-outsourcing</Text>
-            <Text>เอกสารนี้จัดทำโดย Siamrajathanee Public Company Limited — Confidential</Text>
+            <Text>
+              เอกสารนี้จัดทำโดย Siamrajathanee Public Company Limited —
+              Confidential
+            </Text>
           </View>
         </View>
       </Page>
