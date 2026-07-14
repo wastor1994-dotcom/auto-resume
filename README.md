@@ -2,7 +2,9 @@
 
 Recruitment agency web app for converting resumes into a standardized PDF template and managing a permanent candidate pool.
 
-## Setup
+**GitHub:** https://github.com/wastor1994-dotcom/auto-resume
+
+## Setup (local)
 
 ```powershell
 . .\.tools\use-node.ps1
@@ -24,6 +26,12 @@ Open http://localhost:3000
 - Preview & inline edit before saving
 - Candidate Pool with search, edit, re-export
 - PDF export uses company template **without phone/email**
+
+## Deploy notes (Vercel)
+
+- SQLite ในโปรเจกต์นี้เหมาะกับรันบนเครื่อง local เป็นหลัก
+- บน Vercel filesystem ไม่ persist — **Candidate Pool จะไม่เก็บข้อมูลถาวร** จนกว่าจะย้ายไป PostgreSQL / Turso / Neon
+- สำหรับ production แนะนำเปลี่ยน `DATABASE_URL` เป็น managed Postgres แล้วอัปเดต Prisma provider
 
 ## Security note
 
