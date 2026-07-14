@@ -1,6 +1,7 @@
 "use client";
 
 import { EditableField } from "@/components/EditableField";
+import { PhotoUpload } from "@/components/PhotoUpload";
 import {
   fieldLabel,
   type Education,
@@ -80,6 +81,12 @@ export function CandidateDetailView({
 
       <section className="rounded-xl border bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold">ข้อมูลส่วนตัว</h2>
+        <div className="mb-4">
+          <PhotoUpload
+            value={data.personalInfo.photoUrl}
+            onChange={(v) => onChange(updatePersonalInfo(data, "photoUrl", v))}
+          />
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           <EditableField
             label="ชื่อ-นามสกุล"

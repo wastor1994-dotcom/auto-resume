@@ -62,10 +62,10 @@ export function UploadZone({ onFileSelected, loading = false }: UploadZoneProps)
         />
         <div className="text-center">
           <p className="text-lg font-semibold text-gray-800">
-            {loading ? "กำลังประมวลผล Resume..." : "ลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์"}
+            {loading ? "กำลังอ่านข้อความจากไฟล์..." : "ลากไฟล์ Resume มาวาง หรือคลิกเพื่อเลือก"}
           </p>
           <p className="mt-2 text-sm text-gray-500">
-            รองรับ PDF, DOCX, DOC, TXT, RTF, JPG, PNG (สูงสุด 10MB)
+            PDF, DOCX, DOC, TXT, RTF, JPG, PNG (สูงสุด 10MB) — จะดึงข้อความดิบมาให้คัดลอก
           </p>
         </div>
       </div>

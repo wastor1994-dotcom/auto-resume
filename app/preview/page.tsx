@@ -33,7 +33,23 @@ function PreviewContent() {
   const handleChange = (next: ResumeData) => {
     const updated = withUpdatedMeta(next);
     setData(updated);
-    sessionStorage.setItem("resume-preview-data", JSON.stringify(updated));
+    try {
+      sessionStorage.setItem("resume-preview-data", JSON.stringify(updated));
+    } catch {
+      setMessage(
+        "บันทึกรูป/ข้อมูลในเบราว์เซอร์ไม่สำเร็จ (ไฟล์ใหญเกินไป) — ลองใช้รูปที่เล็กกว่า"
+      );
+    }
+  };
+
+  const copyRawText = async () => {
+    if (!rawText) return;
+    try {
+      await navigator.clipboard.writeText(rawText);
+      setMessage("คัดลอกข้อความจากไฟล์แล้ว — วางลงช่องฟอร์มได้");
+    } catch {
+      setMessage("คัดลอกไม่สำเร็จ — เลือกข้อความด้านขวาแล้ว Ctrl+C เอง");
+    }
   };
 
   const exportPdf = async () => {
@@ -105,7 +121,7 @@ function PreviewContent() {
         </div>
       )}
 
-      <div className={rawText ? "grid gap-6 lg:grid-cols-2" : ""}>
+      <div className="grid gap-6 lg:grid-cols-2">
         <CandidateDetailView
           data={validatedData}
           onChange={handleChange}
@@ -113,19 +129,37 @@ function PreviewContent() {
           exporting={exporting}
         />
 
-        {rawText ? (
-          <aside className="rounded-xl border bg-white p-4 shadow-sm lg:sticky lg:top-4 lg:max-h-[80vh] lg:overflow-auto">
-            <h2 className="mb-2 text-sm font-semibold text-gray-800">
+        <aside className="rounded-xl border bg-white p-4 shadow-sm lg:sticky lg:top-4 lg:max-h-[80vh] lg:overflow-auto">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-gray-800">
               ข้อความจากไฟล์ต้นฉบับ (อ้างอิง)
             </h2>
-            <p className="mb-3 text-xs text-gray-500">
-              คัดลอกข้อมูลจากตรงนี้ไปกรอกลงฟอร์มทางซ้ายได้
-            </p>
+            {rawText ? (
+              <button
+                type="button"
+                onClick={copyRawText}
+                className="shrink-0 rounded border px-2 py-1 text-xs text-gray-700 hover:bg-gray-50"
+              >
+                คัดลอกทั้งหมด
+              </button>
+            ) : null}
+          </div>
+          <p className="mb-3 text-xs text-gray-500">
+            ระบบไม่เติมช่องให้อัตโนมัติ — คัดลอกจากตรงนี้ไปวางในฟอร์มทางซ้าย
+            · รูปโปรไฟล์อัปโหลดในส่วนข้อมูลส่วนตัว
+          </p>
+          {rawText ? (
             <pre className="whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 text-xs leading-relaxed text-gray-700">
               {rawText}
             </pre>
-          </aside>
-        ) : null}
+          ) : (
+            <div className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
+              {manual
+                ? "ยังไม่มีข้อความจากไฟล์ (โหมดกรอกมือ หรือดึงข้อความไม่สำเร็จ)"
+                : "ไม่มีข้อความจากไฟล์"}
+            </div>
+          )}
+        </aside>
       </div>
     </div>
   );

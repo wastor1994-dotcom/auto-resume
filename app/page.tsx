@@ -80,11 +80,17 @@ export default function UploadPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Resume Converter</h1>
         <p className="mt-2 text-gray-600">
-          อัปโหลด Resume หรือกรอกข้อมูลด้วยตนเอง แล้ว Export เป็น PDF มาตรฐานของบริษัท
+          อัปโหลด Resume เพื่อดึงข้อความดิบมาให้คัดลอกเอง (ไม่เติมช่องอัตโนมัติ)
+          หรือกรอกมือ แล้ว Export PDF — รูปโปรไฟล์อัปโหลดได้ในหน้า Preview
         </p>
       </div>
 
       <UploadZone onFileSelected={handleFileSelected} loading={loading} />
+
+      <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+        โหมดปัจจุบัน: <strong>ไม่มี API Key</strong> — ระบบจะไม่เติมฟอร์มให้อัตโนมัติ
+        แต่จะโชว์ข้อความจากไฟล์ด้านข้างให้คัดลอก
+      </div>
 
       <div className="flex items-center gap-4">
         <div className="h-px flex-1 bg-gray-200" />

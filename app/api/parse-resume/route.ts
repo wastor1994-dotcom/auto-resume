@@ -26,54 +26,52 @@ export async function POST(request: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Manual mode when no API key — still try to extract raw text for reference
-    if (!hasAnthropicApiKey()) {
-      let rawText = "";
-      try {
-        const parsed = await parseResumeFile(buffer, file.name);
-        rawText = parsed.text;
-      } catch {
-        rawText = "";
-      }
+    let rawText = "";
+    let usedOcr = false;
+    try {
+      const parsed = await parseResumeFile(buffer, file.name);
+      rawText = parsed.text;
+      usedOcr = parsed.usedOcr;
+    } catch {
+      rawText = "";
+    }
 
+    // No API key → manual mode: form stays empty, raw text shown for copy-paste
+    if (!hasAnthropicApiKey()) {
       const data = createManualResumeData({
         sourceFileName: file.name,
-        lowConfidence: true,
+        lowConfidence: usedOcr || !rawText.trim(),
       });
 
       return NextResponse.json({
         data,
         mode: "manual",
         rawText,
-        message:
-          "ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY — กรุณากรอกข้อมูลด้วยตนเอง (ข้อความจากไฟล์แสดงด้านข้างเพื่ออ้างอิง)",
+        message: rawText.trim()
+          ? "โหมดไม่มี API Key — ฟอร์มยังว่าง ให้คัดลอกข้อความจากแผงด้านขวาไปใส่ในช่องเอง"
+          : "ดึงข้อความจากไฟล์ไม่สำเร็จ — กรุณากรอกข้อมูลด้วยตนเอง",
       });
     }
 
-    const { text, usedOcr } = await parseResumeFile(buffer, file.name);
-
-    if (!text.trim()) {
-      return NextResponse.json(
-        {
-          data: createManualResumeData({
-            sourceFileName: file.name,
-            lowConfidence: true,
-          }),
-          mode: "manual",
-          rawText: "",
-          message:
-            "ไม่สามารถดึงข้อความจากไฟล์ได้ กรุณากรอกข้อมูลด้วยตนเองในหน้า Preview",
-        },
-        { status: 200 }
-      );
+    if (!rawText.trim()) {
+      return NextResponse.json({
+        data: createManualResumeData({
+          sourceFileName: file.name,
+          lowConfidence: true,
+        }),
+        mode: "manual",
+        rawText: "",
+        message:
+          "ไม่สามารถดึงข้อความจากไฟล์ได้ กรุณากรอกข้อมูลด้วยตนเองในหน้า Preview",
+      });
     }
 
-    const data = await extractResumeData(text, {
+    const data = await extractResumeData(rawText, {
       lowConfidence: usedOcr,
       sourceFileName: file.name,
     });
 
-    return NextResponse.json({ data, mode: "ai", rawText: text });
+    return NextResponse.json({ data, mode: "ai", rawText });
   } catch (error) {
     console.error("parse-resume error:", error);
     return NextResponse.json(

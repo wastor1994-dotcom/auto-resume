@@ -1,6 +1,7 @@
 import {
   Document,
   Font,
+  Image,
   Page,
   StyleSheet,
   Text,
@@ -52,6 +53,11 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: 700,
     color: "#e30613",
+  },
+  photo: {
+    width: 72,
+    height: 88,
+    objectFit: "cover",
   },
   photoPlaceholder: {
     width: 72,
@@ -134,7 +140,11 @@ export function ResumeTemplateDocument({ data }: ResumeTemplateProps) {
       <Page size="A4" style={styles.page}>
         <View style={styles.headerRow}>
           <Text style={styles.logoText}>SO</Text>
-          <View style={styles.photoPlaceholder} />
+          {personalInfo.photoUrl ? (
+            <Image src={personalInfo.photoUrl} style={styles.photo} />
+          ) : (
+            <View style={styles.photoPlaceholder} />
+          )}
         </View>
 
         <Text style={styles.name}>ชื่อ: {personalInfo.fullName || "-"}</Text>
